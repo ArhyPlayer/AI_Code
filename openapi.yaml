@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: User API Demo
+  version: 1.0.0
+  description: >
+    Небольшое API для создания и получения пользователей.
+    Реализовано в двух вариантах:
+    - Python / Flask (`api.py`, порт 5000)
+    - Go / net/http (`go_server`, порт 8080)
+servers:
+  - url: http://127.0.0.1:5000
+    description: Python / Flask сервер (api.py)
+  - url: http://127.0.0.1:8080
+    description: Go сервер (go_server)
+paths:
+  /users:
+    post:
+      summary: Создать пользователя
+      description: Создаёт пользователя в базе данных.
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            examples:
+              valid:
+                summary: Корректный запрос
+                value:
+                  name: Alice
+      responses:
+        '201':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                created:
+                  value:
+                    id: 1
+                    name: Alice
+        '400':
+          description: Ошибка запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  summary: Некорректный JSON
+                  value:
+                    error: invalid_json
+                name_required:
+                  summary: Пустое или отсутствующее имя
+                  value:
+                    error: name_required
+        '500':
+          description: Внутренняя ошибка сервера или базы данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                internal_error:
+                  value:
+                    error: internal_error
+        '405':
+          description: Недопустимый HTTP-метод
+  /users/{id}:
+    get:
+      summary: Получить пользователя по идентификатору
+      description: >
+        Возвращает пользователя по его числовому идентификатору.
+        Для некорректного идентификатора (не положительное число) Go-реализация
+        возвращает ошибку `invalid_id` с кодом 400. При отсутствии пользователя
+        обе реализации возвращают ошибку `not_found` с кодом 404.
+      operationId: getUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Числовой идентификатор пользователя (целое число > 0)
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Пользователь найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                found:
+                  value:
+                    id: 1
+                    name: Alice
+        '400':
+          description: Некорректный идентификатор пользователя (Go-реализация)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_id:
+                  value:
+                    error: invalid_id
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  value:
+                    error: not_found
+        '500':
+          description: Внутренняя ошибка сервера или базы данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                internal_error:
+                  value:
+                    error: internal_error
+        '405':
+          description: Недопустимый HTTP-метод
+components:
+  schemas:
+    User:
+      type: object
+      description: Сущность пользователя.
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Уникальный идентификатор пользователя.
+        name:
+          type: string
+          description: Имя пользователя.
+      required:
+        - id
+        - name
+    CreateUserRequest:
+      type: object
+      description: Тело запроса для создания пользователя.
+      properties:
+        name:
+          type: string
+          description: Имя пользователя, не должно быть пустым.
+          minLength: 1
+      required:
+        - name
+    ErrorResponse:
+      type: object
+      description: Унифицированный формат ошибки.
+      properties:
+        error:
+          type: string
+          description: Код ошибки.
+          enum:
+            - invalid_json
+            - name_required
+            - invalid_id
+            - not_found
+            - internal_error
+      required:
+        - error

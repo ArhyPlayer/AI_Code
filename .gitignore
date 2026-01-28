@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Virtual environment / tooling
+.python-version
+
+# Go build artifacts
+go_server/bin/
+go_server/*.exe
+go_server/*.out
+
+# IDE / Editor
+.vscode/
+.idea/
+*.iml
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Docker
+*.tar
+
